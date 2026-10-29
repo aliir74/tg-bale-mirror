@@ -1,5 +1,8 @@
 # tg-bale-mirror
 
+[![GitHub Sponsors](https://img.shields.io/badge/sponsor-30363D?style=for-the-badge&logo=GitHub-Sponsors&logoColor=#EA4AAA)](https://github.com/sponsors/aliir74)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/aliir74)
+
 One-way mirror from a Telegram channel to a Bale messenger channel.
 Every new post (text, photo, video, document, album) on the source
 Telegram channel is re-published to the target Bale channel with the
@@ -247,3 +250,11 @@ make pull-state    # download .bale_retry_queue and .bale_message_map to ./state
 
 - Pattern for the Bale Bot API client: [`news-summarizer`](../news-summarizer)
 - Pattern for the pyrofork userbot listener + session-string flow: [`channel-ghost`](../channel-ghost)
+
+## Support This Project
+
+If you find this project useful, consider supporting its development:
+
+- Star this repo
+- Report bugs and submit PRs
+- [Sponsor on GitHub](https://github.com/sponsors/aliir74) or [Buy me a coffee](https://www.buymeacoffee.com/aliir74)
