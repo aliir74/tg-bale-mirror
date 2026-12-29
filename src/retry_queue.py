@@ -18,7 +18,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 import httpx
 
-from src.bale_client import BaleClient, result_message_ids
+from src.bale_client import BaleClient, ParseMode, result_message_ids
 from src.message_map import MessageMap
 
 logger = logging.getLogger(__name__)
@@ -31,7 +31,7 @@ MAX_AGE_HOURS = 24
 class TextItem(TypedDict):
     kind: Literal["text"]
     text: str
-    parse_mode: str | None
+    parse_mode: ParseMode | None
     queued_at: str
     tg_id: NotRequired[int | None]
 
@@ -96,7 +96,7 @@ class RetryQueue:
     def enqueue_text(
         self,
         text: str,
-        parse_mode: str | None = None,
+        parse_mode: ParseMode | None = None,
         tg_id: int | None = None,
     ) -> None:
         self._items.append(
@@ -215,7 +215,7 @@ class RetryQueue:
 
     async def _send(self, item: QueueItem) -> None:
         if item["kind"] == "text":
-            resp = await self._bale.send_message(item["text"], parse_mode=item.get("parse_mode"))  # type: ignore[arg-type]
+            resp = await self._bale.send_message(item["text"], parse_mode=item.get("parse_mode"))
             self._record(item.get("tg_id"), result_message_ids(resp))
         elif item["kind"] == "media":
             path = Path(item["path"])
@@ -230,11 +230,13 @@ class RetryQueue:
             self._record(item.get("tg_id"), result_message_ids(resp))
         elif item["kind"] == "album":
             album_items = [{**it, "path": Path(it["path"])} for it in item["items"]]
+            # Snapshot now: drop_pending() can shrink item["items"] during the send.
+            tg_ids = [it.get("tg_id") for it in item["items"]]
             resp = await self._bale.send_media_group(album_items)
             bale_ids = result_message_ids(resp)
             if len(bale_ids) == len(album_items):
-                for it, bale_id in zip(album_items, bale_ids, strict=True):
-                    self._record(it.get("tg_id"), [bale_id])
+                for tg_id, bale_id in zip(tg_ids, bale_ids, strict=True):
+                    self._record(tg_id, [bale_id])
         else:
             await self._delete(item["bale_id"])
 

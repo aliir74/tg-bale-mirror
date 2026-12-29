@@ -7,6 +7,7 @@ import logging
 import re
 import signal
 import sys
+from typing import NotRequired, TypedDict
 
 from dotenv import load_dotenv
 from pyrogram.client import Client
@@ -49,7 +50,16 @@ def _configure_logging(level: str) -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
-def build_tg_client_kwargs(config: Config) -> dict[str, object]:
+class TgClientKwargs(TypedDict):
+    name: str
+    api_id: int
+    api_hash: str
+    bot_token: NotRequired[str]
+    session_string: NotRequired[str]
+    in_memory: NotRequired[bool]
+
+
+def build_tg_client_kwargs(config: Config) -> TgClientKwargs:
     """Pick pyrofork Client kwargs based on config.
 
     Precedence:
@@ -58,7 +68,7 @@ def build_tg_client_kwargs(config: Config) -> dict[str, object]:
       2. tg_session_string set   → userbot in-memory mode.
       3. neither set             → userbot interactive (.session file on disk).
     """
-    kwargs: dict[str, object] = {
+    kwargs: TgClientKwargs = {
         "name": config.tg_session_name,
         "api_id": config.tg_api_id,
         "api_hash": config.tg_api_hash,
@@ -90,7 +100,7 @@ async def main() -> None:
     bale = BaleClient(config.bale_bot_token, config.bale_channel_id)
     message_map = MessageMap(bale_chat_id=config.bale_channel_id)
     queue = RetryQueue(bale, message_map=message_map)
-    tg = Client(**build_tg_client_kwargs(config))  # type: ignore[arg-type]
+    tg = Client(**build_tg_client_kwargs(config))
     mirror = Mirror(tg, bale, queue, config.temp_media_dir, message_map)
     debouncer = AlbumDebouncer(on_flush=mirror.handle)
     listener = TgListener(tg, config.tg_source_channel, debouncer, on_deleted=mirror.handle_deleted)
