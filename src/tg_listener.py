@@ -52,9 +52,7 @@ class TgListener:
         if self._resolved_id is None:
             raise RuntimeError("call resolve_source() before register()")
         chat_filter: list[int | str] = [self._resolved_id]
-        self._client.add_handler(
-            MessageHandler(self._on_message, filters.chat(chat_filter))
-        )
+        self._client.add_handler(MessageHandler(self._on_message, filters.chat(chat_filter)))
         if self._on_deleted_cb is not None:
             self._client.add_handler(
                 DeletedMessagesHandler(self._on_deleted, filters.chat(chat_filter))
@@ -70,10 +68,7 @@ class TgListener:
     async def _on_deleted(self, _client: Client, messages: list[Message]) -> None:
         # The handler fires if *any* message in the batch matches the filter,
         # so keep only ids that really belong to the source channel.
-        ids = [
-            m.id for m in messages
-            if m.chat is not None and m.chat.id == self._resolved_id
-        ]
+        ids = [m.id for m in messages if m.chat is not None and m.chat.id == self._resolved_id]
         if not ids or self._on_deleted_cb is None:
             return
         logger.info("source deleted messages %s", ids)

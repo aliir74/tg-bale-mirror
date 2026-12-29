@@ -45,7 +45,9 @@ class MessageMap:
             if data.get("bale_chat_id") != self._chat:
                 logger.warning(
                     "%s was written for bale chat %s, not %s; ignoring it",
-                    self._file, data.get("bale_chat_id"), self._chat,
+                    self._file,
+                    data.get("bale_chat_id"),
+                    self._chat,
                 )
                 self._entries = {}
                 return
@@ -58,13 +60,15 @@ class MessageMap:
 
     def save(self) -> None:
         try:
-            self._file.write_text(json.dumps(
-                {
-                    "bale_chat_id": self._chat,
-                    "messages": {str(k): v for k, v in self._entries.items()},
-                },
-                ensure_ascii=False,
-            ))
+            self._file.write_text(
+                json.dumps(
+                    {
+                        "bale_chat_id": self._chat,
+                        "messages": {str(k): v for k, v in self._entries.items()},
+                    },
+                    ensure_ascii=False,
+                )
+            )
         except OSError as exc:
             logger.warning("could not save %s: %s", self._file, exc)
 
@@ -72,9 +76,7 @@ class MessageMap:
         if not bale_ids:
             return
         now = datetime.now().isoformat()
-        self._entries.setdefault(tg_id, []).extend(
-            {"bale_id": b, "sent_at": now} for b in bale_ids
-        )
+        self._entries.setdefault(tg_id, []).extend({"bale_id": b, "sent_at": now} for b in bale_ids)
         self._prune_expired()
         self.save()
 
@@ -92,8 +94,7 @@ class MessageMap:
         cutoff = datetime.now() - timedelta(hours=MAX_AGE_HOURS)
         for tg_id in list(self._entries):
             refs = [
-                r for r in self._entries[tg_id]
-                if datetime.fromisoformat(r["sent_at"]) > cutoff
+                r for r in self._entries[tg_id] if datetime.fromisoformat(r["sent_at"]) > cutoff
             ]
             if refs:
                 self._entries[tg_id] = refs

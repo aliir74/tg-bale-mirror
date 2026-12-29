@@ -83,19 +83,13 @@ class BaleClient:
         r.raise_for_status()
         return r.json()
 
-    async def send_photo(
-        self, file_path: Path, caption: str | None = None
-    ) -> dict[str, Any]:
+    async def send_photo(self, file_path: Path, caption: str | None = None) -> dict[str, Any]:
         return await self._send_media("sendPhoto", "photo", file_path, caption)
 
-    async def send_video(
-        self, file_path: Path, caption: str | None = None
-    ) -> dict[str, Any]:
+    async def send_video(self, file_path: Path, caption: str | None = None) -> dict[str, Any]:
         return await self._send_media("sendVideo", "video", file_path, caption)
 
-    async def send_document(
-        self, file_path: Path, caption: str | None = None
-    ) -> dict[str, Any]:
+    async def send_document(self, file_path: Path, caption: str | None = None) -> dict[str, Any]:
         return await self._send_media("sendDocument", "document", file_path, caption)
 
     async def _send_media(
@@ -147,9 +141,7 @@ class BaleClient:
                 "chat_id": str(self._chat_id),
                 "media": json.dumps(media),
             }
-            r = await self.http.post(
-                self._url("sendMediaGroup"), data=data, files=files
-            )
+            r = await self.http.post(self._url("sendMediaGroup"), data=data, files=files)
             r.raise_for_status()
             return r.json()
 
@@ -164,6 +156,7 @@ def result_message_ids(response: Any) -> list[int]:
     result = response.get("result") if isinstance(response, dict) else None
     messages = result if isinstance(result, list) else [result]
     return [
-        m["message_id"] for m in messages
+        m["message_id"]
+        for m in messages
         if isinstance(m, dict) and isinstance(m.get("message_id"), int)
     ]

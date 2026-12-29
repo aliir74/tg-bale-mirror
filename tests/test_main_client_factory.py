@@ -34,9 +34,7 @@ def test_bot_mode_kwargs(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     assert kwargs["name"] == "tg-bale-mirror"
 
 
-def test_userbot_session_string_mode_kwargs(
-    monkeypatch: pytest.MonkeyPatch, tmp_path
-) -> None:
+def test_userbot_session_string_mode_kwargs(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.chdir(tmp_path)
     _base_env(monkeypatch)
     monkeypatch.setenv("TG_SESSION_STRING", "deadbeef==")
@@ -49,9 +47,7 @@ def test_userbot_session_string_mode_kwargs(
     assert "bot_token" not in kwargs
 
 
-def test_userbot_session_file_mode_kwargs(
-    monkeypatch: pytest.MonkeyPatch, tmp_path
-) -> None:
+def test_userbot_session_file_mode_kwargs(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.chdir(tmp_path)
     _base_env(monkeypatch)
 

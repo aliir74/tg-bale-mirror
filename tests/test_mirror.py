@@ -158,9 +158,7 @@ async def test_album_calls_send_media_group(temp_dir: Path, queue: RetryQueue) -
     assert items[2]["type"] == "video"
 
 
-async def test_send_failure_enqueues_media(
-    temp_dir: Path, queue: RetryQueue
-) -> None:
+async def test_send_failure_enqueues_media(temp_dir: Path, queue: RetryQueue) -> None:
     downloaded: list[Path] = []
     mirror, bale, _ = _make_mirror(temp_dir, queue, downloaded)
     bale.send_photo = AsyncMock(side_effect=RuntimeError("network"))  # type: ignore[method-assign]
@@ -172,9 +170,7 @@ async def test_send_failure_enqueues_media(
     assert downloaded[0].exists()
 
 
-async def test_album_failure_enqueues_album(
-    temp_dir: Path, queue: RetryQueue
-) -> None:
+async def test_album_failure_enqueues_album(temp_dir: Path, queue: RetryQueue) -> None:
     downloaded: list[Path] = []
     mirror, bale, _ = _make_mirror(temp_dir, queue, downloaded)
     bale.send_media_group = AsyncMock(side_effect=RuntimeError("nope"))  # type: ignore[method-assign]
@@ -307,7 +303,9 @@ async def test_delete_failure_enqueues_delete(
 
     assert queue.size == 1
     assert queue._items[0] == {  # type: ignore[attr-defined]
-        "kind": "delete", "bale_id": 100, "queued_at": queue._items[0]["queued_at"],  # type: ignore[attr-defined]
+        "kind": "delete",
+        "bale_id": 100,
+        "queued_at": queue._items[0]["queued_at"],  # type: ignore[attr-defined]
     }
 
 

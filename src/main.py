@@ -40,9 +40,7 @@ class RedactingFormatter(logging.Formatter):
 
 def _configure_logging(level: str) -> None:
     handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(
-        RedactingFormatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-    )
+    handler.setFormatter(RedactingFormatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
     logging.basicConfig(
         level=getattr(logging, level.upper(), logging.INFO),
         handlers=[handler],
@@ -95,9 +93,7 @@ async def main() -> None:
     tg = Client(**build_tg_client_kwargs(config))  # type: ignore[arg-type]
     mirror = Mirror(tg, bale, queue, config.temp_media_dir, message_map)
     debouncer = AlbumDebouncer(on_flush=mirror.handle)
-    listener = TgListener(
-        tg, config.tg_source_channel, debouncer, on_deleted=mirror.handle_deleted
-    )
+    listener = TgListener(tg, config.tg_source_channel, debouncer, on_deleted=mirror.handle_deleted)
     reconciler: DeleteReconciler | None = None
 
     message_map.load()
@@ -110,7 +106,10 @@ async def main() -> None:
         source_id = await listener.resolve_source()
         listener.register()
         reconciler = DeleteReconciler(
-            tg, source_id, message_map, mirror.handle_deleted,
+            tg,
+            source_id,
+            message_map,
+            mirror.handle_deleted,
             config.tg_delete_reconcile_interval,
         )
         reconciler.start()

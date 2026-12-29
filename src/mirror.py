@@ -152,12 +152,14 @@ class Mirror:
                 # sendMediaGroup only accepts photo/video; skip anything else
                 continue
             downloaded.append(r)
-            items.append({
-                "type": kind,
-                "path": r,
-                "caption": head if not items else None,
-                "tg_id": m.id,
-            })
+            items.append(
+                {
+                    "type": kind,
+                    "path": r,
+                    "caption": head if not items else None,
+                    "tg_id": m.id,
+                }
+            )
 
         if not items:
             return
@@ -181,7 +183,8 @@ class Mirror:
         else:
             logger.warning(
                 "sendMediaGroup returned %d ids for %d items; album not mapped",
-                len(bale_ids), len(items),
+                len(bale_ids),
+                len(items),
             )
         for p in downloaded:
             _safe_unlink(p)
@@ -189,7 +192,7 @@ class Mirror:
             await self._send_text(tail, tail_tg_id)
 
     async def _send_text(self, text: str, tg_id: int | None) -> None:
-        for chunk in (text[i:i + MAX_CAPTION] for i in range(0, len(text), MAX_CAPTION)):
+        for chunk in (text[i : i + MAX_CAPTION] for i in range(0, len(text), MAX_CAPTION)):
             try:
                 resp = await self._bale.send_message(chunk)
             except Exception:  # noqa: BLE001
@@ -212,10 +215,7 @@ def _media_kind(message: Any) -> MediaKind | None:
         return "photo"
     if getattr(message, "video", None):
         return "video"
-    if any(
-        getattr(message, attr, None)
-        for attr in ("document", "audio", "voice", "animation")
-    ):
+    if any(getattr(message, attr, None) for attr in ("document", "audio", "voice", "animation")):
         return "document"
     return None
 

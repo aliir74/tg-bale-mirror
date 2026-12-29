@@ -103,10 +103,13 @@ async def test_on_deleted_forwards_only_source_channel_ids() -> None:
     listener = TgListener(MagicMock(), 42, deb, on_deleted=on_deleted)
     await listener.resolve_source()
 
-    await listener._on_deleted(MagicMock(), [  # type: ignore[arg-type]
-        FakeDeleted(id=1, chat=FakeChat(id=42)),
-        FakeDeleted(id=2, chat=FakeChat(id=7)),
-        FakeDeleted(id=3, chat=None),
-    ])
+    await listener._on_deleted(
+        MagicMock(),
+        [  # type: ignore[arg-type]
+            FakeDeleted(id=1, chat=FakeChat(id=42)),
+            FakeDeleted(id=2, chat=FakeChat(id=7)),
+            FakeDeleted(id=3, chat=None),
+        ],
+    )
 
     on_deleted.assert_awaited_once_with([1])
