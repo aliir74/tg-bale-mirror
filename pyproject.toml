@@ -60,3 +60,9 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["src"]
+
+[dependency-groups]
+dev = [
+    "pytest-cov>=7.1.0",
+    "ty>=1.5.0",
+]
