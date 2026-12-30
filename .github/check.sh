@@ -18,5 +18,10 @@ git ls-files -z -- pyproject.toml uv.lock README.md src scripts | tar --null -cf
 cd "$package"
 bash -n scripts/run.sh
 uv sync --locked --no-dev
+installed=$(uv pip freeze --python .venv)
 uv run --offline python -m compileall -q src scripts
 uv run --offline python -c 'import src.main, scripts.generate_session'
+if [[ "$(uv pip freeze --python .venv)" != "$installed" ]]; then
+    echo "error: plain 'uv run' changed the production environment" >&2
+    exit 1
+fi
