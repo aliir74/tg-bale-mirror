@@ -364,11 +364,16 @@ def test_queue_survives_write_errors(
     assert "could not save" in caplog.text
 
 
-async def test_loop_flushes_queued_items_on_interval(tmp_path: Path, bale: MagicMock) -> None:
+async def test_loop_flushes_queued_items_on_interval(
+    tmp_path: Path, bale: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = MagicMock(wraps=asyncio, CancelledError=asyncio.CancelledError)
+    clock.sleep = AsyncMock(wraps=asyncio.sleep)
+    monkeypatch.setattr("src.retry_queue.asyncio", clock)
     queue = RetryQueue(bale, queue_file=tmp_path / ".queue", retry_interval=0.001)
     await queue.start()
     try:
-        await asyncio.sleep(0.01)
+        await _until(lambda: clock.sleep.await_count >= 2)
         bale.is_healthy.assert_not_awaited()  # nothing queued, nothing to do
         queue.enqueue_text("later")
         await _until(lambda: queue.size == 0)
