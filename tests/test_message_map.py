@@ -28,10 +28,16 @@ def test_load_prunes_entries_older_than_48h(tmp_path: Path) -> None:
     f = tmp_path / ".map"
     old = (datetime.now() - timedelta(hours=49)).isoformat()
     fresh = datetime.now().isoformat()
-    f.write_text(json.dumps({"messages": {
-        "1": [{"bale_id": 10, "sent_at": old}],
-        "2": [{"bale_id": 20, "sent_at": fresh}],
-    }}))
+    f.write_text(
+        json.dumps(
+            {
+                "messages": {
+                    "1": [{"bale_id": 10, "sent_at": old}],
+                    "2": [{"bale_id": 20, "sent_at": fresh}],
+                }
+            }
+        )
+    )
     mm = MessageMap(map_file=f)
 
     mm.load()

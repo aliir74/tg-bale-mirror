@@ -23,6 +23,8 @@ dev = [
     "respx>=0.21",
     "pyright>=1.1",
     "ruff>=0.1",
+    "pytest-cov>=7.1.0",
+    "ty>=1.5.0",
 ]
 
 [tool.pytest.ini_options]
@@ -60,3 +62,8 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["src"]
+
+[tool.coverage.report]
+# Count code even if it includes a coverage suppression comment.
+exclude_lines = ['^if TYPE_CHECKING:$', '^\s*\.\.\.\s*$']
+partial_branches = []

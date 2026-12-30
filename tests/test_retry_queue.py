@@ -45,16 +45,20 @@ async def test_enqueue_persists_to_disk(queue_file: Path) -> None:
 
 
 async def test_load_restores_items(queue_file: Path) -> None:
-    queue_file.write_text(json.dumps({
-        "items": [
+    queue_file.write_text(
+        json.dumps(
             {
-                "kind": "text",
-                "text": "persisted",
-                "parse_mode": None,
-                "queued_at": datetime.now().isoformat(),
+                "items": [
+                    {
+                        "kind": "text",
+                        "text": "persisted",
+                        "parse_mode": None,
+                        "queued_at": datetime.now().isoformat(),
+                    }
+                ]
             }
-        ]
-    }))
+        )
+    )
     bale = _stub_bale()
     q = RetryQueue(bale, queue_file=queue_file)
 
@@ -68,12 +72,16 @@ async def test_load_restores_items(queue_file: Path) -> None:
 async def test_load_prunes_expired(queue_file: Path) -> None:
     old = (datetime.now() - timedelta(hours=48)).isoformat()
     fresh = datetime.now().isoformat()
-    queue_file.write_text(json.dumps({
-        "items": [
-            {"kind": "text", "text": "old", "parse_mode": None, "queued_at": old},
-            {"kind": "text", "text": "fresh", "parse_mode": None, "queued_at": fresh},
-        ]
-    }))
+    queue_file.write_text(
+        json.dumps(
+            {
+                "items": [
+                    {"kind": "text", "text": "old", "parse_mode": None, "queued_at": old},
+                    {"kind": "text", "text": "fresh", "parse_mode": None, "queued_at": fresh},
+                ]
+            }
+        )
+    )
     bale = _stub_bale()
     q = RetryQueue(bale, queue_file=queue_file)
 
@@ -142,10 +150,12 @@ async def test_flush_failure_keeps_remaining(queue_file: Path) -> None:
 async def test_flush_album_routes_to_send_media_group(queue_file: Path) -> None:
     bale = _stub_bale()
     q = RetryQueue(bale, queue_file=queue_file)
-    q.enqueue_album([
-        {"type": "photo", "path": Path("/tmp/a.jpg"), "caption": "x"},
-        {"type": "photo", "path": Path("/tmp/b.jpg"), "caption": None},
-    ])
+    q.enqueue_album(
+        [
+            {"type": "photo", "path": Path("/tmp/a.jpg"), "caption": "x"},
+            {"type": "photo", "path": Path("/tmp/b.jpg"), "caption": None},
+        ]
+    )
 
     ok = await q.flush()
 
@@ -190,10 +200,12 @@ async def test_flush_records_mapping(tmp_path: Path, queue_file: Path) -> None:
     mm = MessageMap(map_file=tmp_path / ".map")
     q = RetryQueue(bale, queue_file=queue_file, message_map=mm)
     q.enqueue_text("hi", tg_id=1)
-    q.enqueue_album([
-        {"type": "photo", "path": Path("/tmp/a"), "caption": None, "tg_id": 2},
-        {"type": "photo", "path": Path("/tmp/b"), "caption": None, "tg_id": 3},
-    ])
+    q.enqueue_album(
+        [
+            {"type": "photo", "path": Path("/tmp/a"), "caption": None, "tg_id": 2},
+            {"type": "photo", "path": Path("/tmp/b"), "caption": None, "tg_id": 3},
+        ]
+    )
 
     assert await q.flush() is True
 
@@ -204,10 +216,12 @@ async def test_flush_records_mapping(tmp_path: Path, queue_file: Path) -> None:
 
 async def test_drop_pending_removes_album_item_only(queue_file: Path) -> None:
     q = RetryQueue(_stub_bale(), queue_file=queue_file)
-    q.enqueue_album([
-        {"type": "photo", "path": Path("/tmp/a"), "caption": "c", "tg_id": 2},
-        {"type": "photo", "path": Path("/tmp/b"), "caption": None, "tg_id": 3},
-    ])
+    q.enqueue_album(
+        [
+            {"type": "photo", "path": Path("/tmp/a"), "caption": "c", "tg_id": 2},
+            {"type": "photo", "path": Path("/tmp/b"), "caption": None, "tg_id": 3},
+        ]
+    )
     q.enqueue_text("other", tg_id=4)
 
     assert q.drop_pending(2) is True

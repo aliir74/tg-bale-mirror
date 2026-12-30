@@ -43,9 +43,7 @@ async def test_is_healthy_true(client: BaleClient) -> None:
 
 @respx.mock
 async def test_is_healthy_false_on_error(client: BaleClient) -> None:
-    respx.get(f"{BALE_API_BASE}TESTTOKEN/getMe").mock(
-        return_value=httpx.Response(500)
-    )
+    respx.get(f"{BALE_API_BASE}TESTTOKEN/getMe").mock(return_value=httpx.Response(500))
     assert await client.is_healthy() is False
 
 
@@ -163,7 +161,8 @@ async def test_delete_message(client: BaleClient) -> None:
     await client.delete_message(42)
 
     assert json.loads(route.calls.last.request.content) == {
-        "chat_id": "@channel", "message_id": 42,
+        "chat_id": "@channel",
+        "message_id": 42,
     }
 
 

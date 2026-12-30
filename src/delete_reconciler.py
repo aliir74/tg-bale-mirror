@@ -53,7 +53,7 @@ class DeleteReconciler:
         ids = self._map.tg_ids()
         deleted: list[int] = []
         for i in range(0, len(ids), BATCH_SIZE):
-            batch = ids[i:i + BATCH_SIZE]
+            batch = ids[i : i + BATCH_SIZE]
             messages = await self._tg.get_messages(self._chat_id, batch, replies=0)
             gone = [m.id for m in messages if getattr(m, "empty", False)]
             if len(batch) > 1 and len(gone) == len(batch) and not await self._can_see_chat():
@@ -61,7 +61,8 @@ class DeleteReconciler:
                 # access, not that everything was deleted. Don't wipe Bale.
                 logger.warning(
                     "all %d checked messages came back empty and the source "
-                    "channel is unreachable; skipping batch", len(batch),
+                    "channel is unreachable; skipping batch",
+                    len(batch),
                 )
                 continue
             deleted.extend(gone)

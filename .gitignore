@@ -16,3 +16,6 @@ dist/
 .bale_message_map
 tmp/
 logs/
+
+# Coverage data
+.coverage

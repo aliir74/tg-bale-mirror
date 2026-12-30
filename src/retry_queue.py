@@ -18,7 +18,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 import httpx
 
-from src.bale_client import BaleClient, result_message_ids
+from src.bale_client import BaleClient, ParseMode, result_message_ids
 from src.message_map import MessageMap
 
 logger = logging.getLogger(__name__)
@@ -31,7 +31,7 @@ MAX_AGE_HOURS = 24
 class TextItem(TypedDict):
     kind: Literal["text"]
     text: str
-    parse_mode: str | None
+    parse_mode: ParseMode | None
     queued_at: str
     tg_id: NotRequired[int | None]
 
@@ -96,16 +96,18 @@ class RetryQueue:
     def enqueue_text(
         self,
         text: str,
-        parse_mode: str | None = None,
+        parse_mode: ParseMode | None = None,
         tg_id: int | None = None,
     ) -> None:
-        self._items.append({
-            "kind": "text",
-            "text": text,
-            "parse_mode": parse_mode,
-            "queued_at": datetime.now().isoformat(),
-            "tg_id": tg_id,
-        })
+        self._items.append(
+            {
+                "kind": "text",
+                "text": text,
+                "parse_mode": parse_mode,
+                "queued_at": datetime.now().isoformat(),
+                "tg_id": tg_id,
+            }
+        )
         self._save()
         logger.info("queued text for retry (size=%d)", self.size)
 
@@ -116,37 +118,40 @@ class RetryQueue:
         caption: str | None,
         tg_id: int | None = None,
     ) -> None:
-        self._items.append({
-            "kind": "media",
-            "type": media_type,
-            "path": str(path),
-            "caption": caption,
-            "queued_at": datetime.now().isoformat(),
-            "tg_id": tg_id,
-        })
+        self._items.append(
+            {
+                "kind": "media",
+                "type": media_type,
+                "path": str(path),
+                "caption": caption,
+                "queued_at": datetime.now().isoformat(),
+                "tg_id": tg_id,
+            }
+        )
         self._save()
         logger.info("queued %s for retry (size=%d)", media_type, self.size)
 
     def enqueue_album(self, items: list[dict[str, Any]]) -> None:
         # Persist paths as strings.
-        normalized = [
-            {**it, "path": str(it["path"])}
-            for it in items
-        ]
-        self._items.append({
-            "kind": "album",
-            "items": normalized,
-            "queued_at": datetime.now().isoformat(),
-        })
+        normalized = [{**it, "path": str(it["path"])} for it in items]
+        self._items.append(
+            {
+                "kind": "album",
+                "items": normalized,
+                "queued_at": datetime.now().isoformat(),
+            }
+        )
         self._save()
         logger.info("queued album for retry (size=%d)", self.size)
 
     def enqueue_delete(self, bale_id: int) -> None:
-        self._items.append({
-            "kind": "delete",
-            "bale_id": bale_id,
-            "queued_at": datetime.now().isoformat(),
-        })
+        self._items.append(
+            {
+                "kind": "delete",
+                "bale_id": bale_id,
+                "queued_at": datetime.now().isoformat(),
+            }
+        )
         self._save()
         logger.info("queued delete of bale message %d (size=%d)", bale_id, self.size)
 
@@ -210,7 +215,7 @@ class RetryQueue:
 
     async def _send(self, item: QueueItem) -> None:
         if item["kind"] == "text":
-            resp = await self._bale.send_message(item["text"], parse_mode=item.get("parse_mode"))  # type: ignore[arg-type]
+            resp = await self._bale.send_message(item["text"], parse_mode=item.get("parse_mode"))
             self._record(item.get("tg_id"), result_message_ids(resp))
         elif item["kind"] == "media":
             path = Path(item["path"])
@@ -224,15 +229,14 @@ class RetryQueue:
                 resp = await self._bale.send_document(path, caption)
             self._record(item.get("tg_id"), result_message_ids(resp))
         elif item["kind"] == "album":
-            album_items = [
-                {**it, "path": Path(it["path"])}
-                for it in item["items"]
-            ]
+            album_items = [{**it, "path": Path(it["path"])} for it in item["items"]]
+            # Snapshot now: drop_pending() can shrink item["items"] during the send.
+            tg_ids = [it.get("tg_id") for it in item["items"]]
             resp = await self._bale.send_media_group(album_items)
             bale_ids = result_message_ids(resp)
             if len(bale_ids) == len(album_items):
-                for it, bale_id in zip(album_items, bale_ids, strict=True):
-                    self._record(it.get("tg_id"), [bale_id])
+                for tg_id, bale_id in zip(tg_ids, bale_ids, strict=True):
+                    self._record(tg_id, [bale_id])
         else:
             await self._delete(item["bale_id"])
 
@@ -248,7 +252,8 @@ class RetryQueue:
                 raise
             logger.warning(
                 "dropping delete of bale message %d: HTTP %d",
-                bale_id, exc.response.status_code,
+                bale_id,
+                exc.response.status_code,
             )
 
     def _record(self, tg_id: int | None, bale_ids: list[int]) -> None:
@@ -258,10 +263,7 @@ class RetryQueue:
     def _prune_expired(self) -> int:
         cutoff = datetime.now() - timedelta(hours=MAX_AGE_HOURS)
         before = len(self._items)
-        self._items = [
-            it for it in self._items
-            if datetime.fromisoformat(it["queued_at"]) > cutoff
-        ]
+        self._items = [it for it in self._items if datetime.fromisoformat(it["queued_at"]) > cutoff]
         removed = before - len(self._items)
         if removed > 0:
             logger.info("pruned %d expired items", removed)
@@ -282,9 +284,7 @@ class RetryQueue:
 
     def _save(self) -> None:
         try:
-            self._file.write_text(
-                json.dumps({"items": self._items}, ensure_ascii=False)
-            )
+            self._file.write_text(json.dumps({"items": self._items}, ensure_ascii=False))
         except OSError as exc:
             logger.warning("could not save %s: %s", self._file, exc)
 
